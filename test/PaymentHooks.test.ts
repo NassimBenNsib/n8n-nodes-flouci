@@ -78,3 +78,26 @@ describe('postReceive hooks', () => {
 		expect(items).toEqual([{ json: { status: 'SUCCESS', paid: true } }]);
 	});
 });
+
+describe('routing passes HTTP errors to the hooks', () => {
+	it('every operation ignores HTTP status errors so Flouci messages reach unwrapResult', async () => {
+		const { paymentDescription } = await import('../nodes/Flouci/resources/payment');
+		const operation = paymentDescription.find((p) => p.name === 'operation');
+		const options = (operation?.options ?? []) as Array<{ value: string; routing?: { request?: { ignoreHttpStatusErrors?: boolean } } }>;
+		expect(options.map((o) => [o.value, o.routing?.request?.ignoreHttpStatusErrors])).toEqual([
+			['create', true],
+			['get', true],
+			['refund', true],
+		]);
+	});
+
+	it('shows the Flouci refund error', async () => {
+		await expect(
+			unwrapResultPostReceive.call(
+				ctx({}),
+				[{ json: { status: 'error', message: 'Payment cannot be refunded', code: 'REFUND_NOT_ALLOWED' } }],
+				response,
+			),
+		).rejects.toThrow(/REFUND_NOT_ALLOWED/);
+	});
+});

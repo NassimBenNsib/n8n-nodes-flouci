@@ -11,6 +11,7 @@ import {
 } from 'n8n-workflow';
 import {
 	BASE_URL,
+	isNotFound,
 	lookupFailureAction,
 	paymentPath,
 	shapePayment,
@@ -133,7 +134,15 @@ export class FlouciTrigger implements INodeType {
 			throw new NodeApiError(this.getNode(), error as JsonObject);
 		}
 
-		const payment: IDataObject = { ...shapePayment(response), payment_id: paymentId, webhook_success: success };
+		if (isNotFound(response)) return answer(200);
+		let shaped: IDataObject;
+		try {
+			shaped = shapePayment(response);
+		} catch (error) {
+			// An error body from Flouci: answer 500 so Flouci retries.
+			throw new NodeApiError(this.getNode(), { message: (error as Error).message } as JsonObject);
+		}
+		const payment: IDataObject = { ...shaped, payment_id: paymentId, webhook_success: success };
 		const { onlySuccessful = false } = this.getNodeParameter('options', {}) as { onlySuccessful?: boolean };
 		if (onlySuccessful && payment.paid !== true) return answer(200);
 

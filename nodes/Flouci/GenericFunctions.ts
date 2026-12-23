@@ -102,7 +102,13 @@ function errorMessage(source: IDataObject): string {
 
 /** Returns Flouci's `result` object, or throws Flouci's own error message. */
 export function unwrapResult(response: IDataObject): IDataObject {
-	if (response?.status === 'error') {
+	if (!response || typeof response !== 'object' || Array.isArray(response)) {
+		throw new ApplicationError('Unexpected response from Flouci');
+	}
+	if (typeof response.detail === 'string') {
+		throw new ApplicationError(`Flouci: ${response.detail}`);
+	}
+	if (response.status === 'error') {
 		throw new ApplicationError(`Flouci: ${errorMessage(response)}`);
 	}
 	const result = response?.result;
@@ -114,6 +120,12 @@ export function unwrapResult(response: IDataObject): IDataObject {
 		throw new ApplicationError(`Flouci: ${errorMessage(data)}`);
 	}
 	return data;
+}
+
+/** Whether a verify_payment body says the payment does not exist. */
+export function isNotFound(response: IDataObject): boolean {
+	const result = response?.result as IDataObject | undefined;
+	return !!result && typeof result === 'object' && result.status === 404;
 }
 
 /** Unwraps a verify_payment response and adds `paid` (true only for success + SUCCESS). */

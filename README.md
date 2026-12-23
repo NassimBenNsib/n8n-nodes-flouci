@@ -75,7 +75,7 @@ Refunds the **full amount** of a completed payment. Flouci does not support part
 
 For every notification, the trigger:
 
-1. Checks Flouci's `X-Flouci-Signature`: an HMAC-SHA256 made with your private key, no older than 5 minutes. A forged or replayed call is rejected.
+1. Checks Flouci's `X-Flouci-Signature`: an HMAC-SHA256 made with your private key, no older than 5 minutes. A forged call, or one replayed after 5 minutes, is rejected. Use the **same Flouci app's keys** in the trigger as in the Create node, or genuine notifications fail the check.
 2. Verifies the payment with the Flouci API, so the workflow gets Flouci's real status and amount.
 
 | Situation | Response to Flouci | Workflow |

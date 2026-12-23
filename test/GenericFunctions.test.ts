@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
 	buildGeneratePaymentBody,
+	isNotFound,
 	lookupFailureAction,
 	parseSignatureHeader,
 	paymentPath,
@@ -207,5 +208,34 @@ describe('webhook signature', () => {
 		expect(
 			verifyWebhookSignature({ paymentId: 'p1', success: 'True', header: sign(now, 'p1', 'True', ''), privateKey: '', now }),
 		).toBe(false);
+	});
+});
+
+describe('unwrapResult error bodies (HTTP errors are passed through)', () => {
+	it('reports the 403 authentication detail', () => {
+		expect(() => unwrapResult({ detail: 'Authentication credentials were not provided.' })).toThrow(
+			/Authentication credentials were not provided/,
+		);
+	});
+
+	it('reports the refund error code', () => {
+		expect(() => unwrapResult({ status: 'error', message: 'Payment cannot be refunded', code: 'REFUND_NOT_ALLOWED' })).toThrow(
+			'Flouci: Payment cannot be refunded (REFUND_NOT_ALLOWED)',
+		);
+	});
+
+	it('rejects a non-object body', () => {
+		expect(() => unwrapResult('<html>Too Many Requests</html>' as never)).toThrow(/unexpected/i);
+	});
+});
+
+describe('isNotFound', () => {
+	it.each([
+		[{ result: { status: 404, message: 'Payment not found' } }, true],
+		[{ result: { status: 400 } }, false],
+		[{ success: true, result: { status: 'SUCCESS' } }, false],
+		[{}, false],
+	])('%j → %s', (body, expected) => {
+		expect(isNotFound(body)).toBe(expected);
 	});
 });

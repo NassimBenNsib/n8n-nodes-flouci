@@ -116,4 +116,14 @@ describe('FlouciTrigger.webhook', () => {
 		const result = await run({ ...valid, lookup: failed });
 		expect(result.workflowData?.[0]?.[0]?.json.paid).toBe(false);
 	});
+
+	it('answers 200 without an execution when Flouci reports not found in a 200 body', async () => {
+		expectAnswered(await run({ ...valid, lookup: async () => ({ result: { status: 404, message: 'Payment not found' } }) }), 200);
+	});
+
+	it('throws so Flouci retries when the verify body is an error', async () => {
+		await expect(run({ ...valid, lookup: async () => ({ result: { status: 500, message: 'oops' } }) })).rejects.toBeInstanceOf(
+			NodeApiError,
+		);
+	});
 });

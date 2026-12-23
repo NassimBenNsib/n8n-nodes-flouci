@@ -13,6 +13,8 @@ const showOnlyForPayments = {
 	resource: ['payment'],
 };
 
+// HTTP errors are passed to the postReceive hooks so Flouci's own message and
+// code reach the user (n8n's generic HTTP error would hide them).
 export const paymentDescription: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -27,7 +29,7 @@ export const paymentDescription: INodeProperties[] = [
 				action: 'Create a payment',
 				description: 'Create a payment and get a link the payer can use',
 				routing: {
-					request: { method: 'POST', url: '/generate_payment' },
+					request: { method: 'POST', url: '/generate_payment', ignoreHttpStatusErrors: true },
 					send: { preSend: [generatePaymentPreSend] },
 					output: { postReceive: [unwrapResultPostReceive] },
 				},
@@ -38,7 +40,7 @@ export const paymentDescription: INodeProperties[] = [
 				action: 'Get a payment',
 				description: 'Get the status and details of a payment',
 				routing: {
-					request: { method: 'GET', url: '/verify_payment' },
+					request: { method: 'GET', url: '/verify_payment', ignoreHttpStatusErrors: true },
 					send: { preSend: [getPaymentPreSend] },
 					output: { postReceive: [shapePaymentPostReceive] },
 				},
@@ -49,7 +51,7 @@ export const paymentDescription: INodeProperties[] = [
 				action: 'Refund a payment',
 				description: 'Refund the full amount of a completed payment',
 				routing: {
-					request: { method: 'POST', url: '/refund_payment' },
+					request: { method: 'POST', url: '/refund_payment', ignoreHttpStatusErrors: true },
 					send: { preSend: [refundPaymentPreSend] },
 					output: { postReceive: [unwrapResultPostReceive] },
 				},
