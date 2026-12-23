@@ -31,7 +31,8 @@
   },
   "files": [
     "dist",
-    "!dist/tsconfig.tsbuildinfo"
+    "!dist/tsconfig.tsbuildinfo",
+    "!dist/assets"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
